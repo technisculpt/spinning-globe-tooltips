@@ -136,9 +136,13 @@ window.map=map;map.addControl(new maplibregl.NavigationControl({showCompass:fals
 map.on('load',async()=>{
  document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
  let w;try{w=await (await fetch('world.json')).json()}catch(e){w=null}
- if(w){map.addSource('land',{type:'geojson',data:w.land});map.addSource('borders',{type:'geojson',data:w.borders});
-  map.addLayer({id:'land',type:'fill',source:'land',paint:{'fill-color':'#1d3a32'}});
-  map.addLayer({id:'coast',type:'line',source:'land',paint:{'line-color':'#3f6b5c','line-width':.8}});
+ if(w){map.addSource('land',{type:'geojson',data:w.land});map.addSource('borders',{type:'geojson',data:w.borders});map.addSource('coastln',{type:'geojson',data:w.coast||w.land});
+  // polar caps beyond ~85° can't be drawn on the globe: paint the background as land (Antarctica) and draw the sea as a polygon
+  const capCol=()=>map.setPaintProperty('ocean','background-color',map.getCenter().lat<0?'#1d3a32':'#0b2a33');capCol();map.on('move',capCol);
+  map.addSource('sea',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[-180,-84],[180,-84],[180,84],[-180,84],[-180,-84]]]}}});
+  map.addLayer({id:'sea',type:'fill',source:'sea',paint:{'fill-color':'#0b2a33','fill-antialias':false}});
+  map.addLayer({id:'land',type:'fill',source:'land',paint:{'fill-color':'#1d3a32','fill-antialias':false}});
+  map.addLayer({id:'coast',type:'line',source:'coastln',paint:{'line-color':'#3f6b5c','line-width':.8}});
   map.addLayer({id:'borders',type:'line',source:'borders',paint:{'line-color':'#2f5549','line-width':.6}});}
  map.addSource('s',{type:'geojson',data:geo()});
  const col=['match',['get','lvl'],0,LC[0],1,LC[1],2,LC[2],LC[3]];
